@@ -33,11 +33,12 @@ export function Hero() {
               className="mt-10 flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-8 animate-fade-up"
               style={{ animationDelay: "0.3s" }}
             >
-              {/* Âncora nativa de propósito: o <Link> do Next não rola de novo
-                  quando a URL já está em #materiais (segundo clique, ou quem
-                  chegou por /#materiais e subiu). */}
+              {/* Leva à Mentoria, a primeira oferta da página. Âncora nativa
+                  de propósito: o <Link> do Next não rola de novo quando a URL
+                  já está em #mentoria (segundo clique, ou quem chegou por
+                  /#mentoria e subiu). */}
               <a
-                href="#materiais"
+                href="#mentoria"
                 className="group inline-flex items-center gap-2.5 rounded-lg bg-[var(--ink)] px-6 py-3 text-sm font-medium text-[var(--bg)] hover:bg-[var(--accent)] hover:text-[var(--paper)] transition-colors w-fit"
               >
                 <span>QUERO ME PREPARAR</span>
