@@ -50,6 +50,13 @@
   border-color: var(--line);
 }
 
+/* Tailwind v4 deixou de pôr cursor de mãozinha nos botões. Volta pra todos
+   (abas, seletor de carreira, FAQ, galeria). */
+button:not(:disabled),
+[role="button"]:not(:disabled) {
+  cursor: pointer;
+}
+
 html {
   scroll-behavior: smooth;
   overflow-x: hidden;

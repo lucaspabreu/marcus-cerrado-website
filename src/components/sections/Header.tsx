@@ -7,6 +7,7 @@ import { Menu, X } from "lucide-react";
 
 const navItems = [
   { href: "/#sobre", label: "Sobre" },
+  { href: "/#mentoria", label: "Mentoria" },
   { href: "/#materiais", label: "Materiais" },
   { href: "/#concursos", label: "Concursos" },
   { href: "/#depoimentos", label: "Depoimentos" },

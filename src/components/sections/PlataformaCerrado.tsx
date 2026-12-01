@@ -2,8 +2,17 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { CalendarDays, FileText, Layers, Map as MapIcon, type LucideIcon } from "lucide-react";
-import { recursosPlataforma } from "@/data/plataforma";
+import {
+  CalendarDays,
+  ChevronRight,
+  FileText,
+  Layers,
+  LayoutDashboard,
+  Map as MapIcon,
+  PenLine,
+  type LucideIcon,
+} from "lucide-react";
+import { recursosPlataforma as recursosPadrao, type RecursoPlataforma } from "@/data/plataforma";
 import { cn } from "@/lib/utils";
 import { Container } from "../ui/Container";
 
@@ -12,6 +21,8 @@ const icones: Record<string, LucideIcon> = {
   resumos: FileText,
   flashcards: Layers,
   guia: MapIcon,
+  painel: LayoutDashboard,
+  discursiva: PenLine,
 };
 
 const INTERVALO_MS = 5000;
@@ -19,8 +30,25 @@ const INTERVALO_MS = 5000;
 // Vitrine da plataforma, antes da oferta: uma tela grande do app com abas
 // (conteúdo em data/plataforma.ts). Gira sozinha até a pessoa clicar numa aba.
 // `emBreve` marca as ferramentas ainda não liberadas na carreira (prefixo do
-// id: "guia", "flashcards").
-export function PlataformaCerrado({ emBreve = [] }: { emBreve?: string[] }) {
+// id: "guia", "flashcards"). A página da mentoria passa os próprios
+// `recursos` (prints do visual novo, 16:9) e o `titulo`.
+interface PlataformaCerradoProps {
+  emBreve?: string[];
+  recursos?: RecursoPlataforma[];
+  /** Proporção da tela, no formato do aspect-ratio do CSS ("1230/1052"). */
+  proporcao?: string;
+  titulo?: React.ReactNode;
+  /** Linha pequena abaixo do título (ex.: "telas de exemplo da turma PRF"). */
+  nota?: string;
+}
+
+export function PlataformaCerrado({
+  emBreve = [],
+  recursos: recursosPlataforma = recursosPadrao,
+  proporcao = "1230/1052",
+  titulo = "Abre e já sabe o que estudar hoje.",
+  nota,
+}: PlataformaCerradoProps) {
   const [ativa, setAtiva] = useState(0);
   const [automatico, setAutomatico] = useState(true);
 
@@ -32,7 +60,7 @@ export function PlataformaCerrado({ emBreve = [] }: { emBreve?: string[] }) {
       INTERVALO_MS
     );
     return () => clearInterval(t);
-  }, [automatico]);
+  }, [automatico, recursosPlataforma.length]);
 
   const escolher = (i: number) => {
     setAutomatico(false);
@@ -46,8 +74,9 @@ export function PlataformaCerrado({ emBreve = [] }: { emBreve?: string[] }) {
           Plataforma Cerrado
         </span>
         <h2 className="mt-3 font-display text-3xl leading-[1.1] tracking-tight text-[var(--ink)] sm:text-4xl md:text-5xl">
-          Abre e já sabe o que estudar hoje.
+          {titulo}
         </h2>
+        {nota && <p className="mt-3 text-sm text-[var(--neutral-soft)]">{nota}</p>}
 
         <div className="mt-10 grid gap-6 sm:mt-12 lg:grid-cols-12 lg:gap-10">
           {/* Abas: pílulas roláveis no celular, lista vertical no desktop */}
@@ -71,10 +100,10 @@ export function PlataformaCerrado({ emBreve = [] }: { emBreve?: string[] }) {
                   className={cn(
                     // ring-inset: o contorno fica dentro do botão, senão o
                     // overflow-x da fileira de abas (celular) corta a borda
-                    "group relative flex shrink-0 items-center gap-3 overflow-hidden rounded-xl px-4 py-3 text-left ring-inset transition-colors lg:items-start lg:gap-4 lg:px-5 lg:py-5",
+                    "group relative flex shrink-0 cursor-pointer items-center gap-3 overflow-hidden rounded-xl px-4 py-3 text-left ring-inset transition-colors lg:items-start lg:gap-4 lg:px-5 lg:py-5",
                     sel
                       ? "bg-[var(--bg-elevated)] ring-1 ring-[var(--accent)]/50"
-                      : "ring-1 ring-[var(--line)] hover:bg-[var(--bg-elevated)]"
+                      : "ring-1 ring-[var(--line)] hover:bg-[var(--bg-elevated)] hover:ring-[var(--line-strong)]"
                   )}
                 >
                   <span
@@ -109,6 +138,18 @@ export function PlataformaCerrado({ emBreve = [] }: { emBreve?: string[] }) {
                     </span>
                   </span>
 
+                  {/* Seta à direita (desktop): deixa claro que a aba é clicável */}
+                  <ChevronRight
+                    aria-hidden="true"
+                    className={cn(
+                      "ml-auto hidden h-5 w-5 shrink-0 self-center transition-transform lg:block",
+                      sel
+                        ? "text-[var(--accent)]"
+                        : "text-[var(--neutral-soft)] group-hover:translate-x-0.5 group-hover:text-[var(--ink)]"
+                    )}
+                    strokeWidth={1.75}
+                  />
+
                   {/* Barra de progresso do giro automático */}
                   {sel && automatico && (
                     <span
@@ -131,7 +172,7 @@ export function PlataformaCerrado({ emBreve = [] }: { emBreve?: string[] }) {
                 <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
                 <span className="h-2.5 w-2.5 rounded-full bg-white/15" />
               </div>
-              <div className="relative aspect-[1230/1052]">
+              <div className="relative" style={{ aspectRatio: proporcao }}>
                 {recursosPlataforma.map((recurso, i) => (
                   <Image
                     key={recurso.id}

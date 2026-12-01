@@ -6,6 +6,7 @@ import { BarraAprovacoes } from "@/components/sections/BarraAprovacoes";
 import { Sobre } from "@/components/sections/Sobre";
 // import { AulaGratuita } from "@/components/sections/AulaGratuita";
 import { Trilhas } from "@/components/sections/Trilhas";
+import { MentoriaChamada } from "@/components/sections/MentoriaChamada";
 import { Concursos } from "@/components/sections/Concursos";
 import { Depoimentos } from "@/components/sections/Depoimentos";
 import { FAQ } from "@/components/sections/FAQ";
@@ -20,6 +21,7 @@ export default function Home() {
       <main className="flex-1">
         <Hero />
         <BannerDestaque />
+        <MentoriaChamada />
         <Trilhas />
         <Sobre />
         <BarraAprovacoes />

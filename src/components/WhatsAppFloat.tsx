@@ -2,7 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { ofertaConcursos } from "@/data/produtos";
-import { whatsappHref } from "@/lib/whatsapp";
+import { carreirasMentoria } from "@/data/mentoria";
+import { mensagemMentoria, whatsappHref } from "@/lib/whatsapp";
 
 // WhatsApp floating support button.
 // O número fica em lib/whatsapp.ts; as mensagens ficam aqui.
@@ -11,7 +12,13 @@ const DEFAULT_MESSAGE =
 
 // Monta a mensagem do WhatsApp de acordo com a página atual.
 // Em /concursos/[id], identifica a carreira e cita ela na mensagem.
+// Em /mentoria/[id], cita a mentoria da carreira.
 function buildMessage(pathname: string): string {
+  const mentoria = pathname.match(/^\/mentoria(?:\/([^/]+))?/);
+  if (mentoria) {
+    const carreira = carreirasMentoria.find((c) => c.id === mentoria[1]);
+    return mensagemMentoria(carreira?.sigla);
+  }
   const match = pathname.match(/^\/concursos\/([^/]+)/);
   if (match) {
     const concurso = ofertaConcursos.find((c) => c.id === match[1]);
