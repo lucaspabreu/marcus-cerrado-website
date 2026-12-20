@@ -127,7 +127,6 @@ const produtosPRF: Produto[] = [
     // WhatsAppFloat), então link de oferta vencida aqui fica achável no JS.
     ctaHref: "https://pay.hotmart.com/M106978976I?off=948v5dvl&sck=sitecerrado",
     destaque: true,
-    selo: "Mais escolhido",
   },
   {
     id: "materiais-prf",
@@ -251,7 +250,6 @@ const produtosPMGO: Produto[] = [
     // WhatsAppFloat), então link de oferta vencida aqui fica achável no JS.
     ctaHref: "https://pay.hotmart.com/M107409724K?off=vt6buao3&sck=sitecerrado",
     destaque: true,
-    selo: "Mais escolhido",
   },
   {
     id: "materiais-pmgo",

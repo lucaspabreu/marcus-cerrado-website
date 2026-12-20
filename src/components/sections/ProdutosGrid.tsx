@@ -114,15 +114,16 @@ interface ProdutosGridProps {
 }
 
 export function ProdutosGrid({ produtos, concurso }: ProdutosGridProps) {
-  const destaque = produtos.find((p) => p.destaque);
-  // Os Materiais (pacote sem o Cronograma) são a segunda opção, abaixo do Projeto
+  // Os Materiais (pacote sem o Cronograma) abrem a seção, no card-herói; o
+  // Projeto vem depois, no card compacto.
+  const projeto = produtos.find((p) => p.destaque);
   const pacote = produtos.find((p) => p.pacote);
-  // `inclusos` alimenta a lista do Projeto; só parte deles é vendida separado
+  // `inclusos` alimenta os blocos dos dois cards; só parte é vendida separado
   const inclusos = produtos.filter((p) => !p.destaque && !p.pacote);
   const avulsos = inclusos.filter((p) => !p.somenteNoProjeto);
 
-  // Sem produto em destaque: grade simples (fallback defensivo)
-  if (!destaque) {
+  // Sem o Projeto: grade simples (fallback defensivo)
+  if (!projeto) {
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5">
         {produtos.map((produto) => (
@@ -134,22 +135,24 @@ export function ProdutosGrid({ produtos, concurso }: ProdutosGridProps) {
 
   return (
     <div className="space-y-10 sm:space-y-14">
-      {/* A escada anda colada no card: é a justificativa do preço que a pessoa
-          acabou de ver, logo abaixo do CTA. */}
       <div id="investimento" className="scroll-mt-24 space-y-4">
-        <ProjetoHero produto={destaque} concurso={concurso} inclusos={inclusos} />
-        <EscadaPreco />
         {pacote && (
           <>
+            <MateriaisHero produto={pacote} concurso={concurso} inclusos={inclusos} />
             <div className="flex items-center gap-4 pt-6 sm:pt-8">
               <span className="whitespace-nowrap text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--neutral)]">
-                Ou só os materiais
+                Ou o Projeto completo
               </span>
               <span className="h-px flex-1 bg-[var(--line)]" />
             </div>
-            <MateriaisCard produto={pacote} concurso={concurso} inclusos={inclusos} />
           </>
         )}
+        {/* Âncora própria: a Mentoria linka direto no Projeto. A escada anda
+            colada no card dele, porque é a justificativa desse preço. */}
+        <div id="projeto" className="scroll-mt-24 space-y-4">
+          <ProjetoCard produto={projeto} concurso={concurso} inclusos={inclusos} />
+          <EscadaPreco />
+        </div>
         <ExAlunoLinha sigla={concurso.sigla} />
       </div>
 
@@ -183,14 +186,14 @@ function CoverBanner({
   concurso,
 }: {
   produto: Produto;
-  /** "pacote": capa média do card dos Materiais — brasão suave como na
+  /** "compacta": capa média do card do Projeto — brasão suave como na
    *  capa-herói, sem o logo, com título menor. */
-  variant: "hero" | "card" | "pacote";
+  variant: "hero" | "card" | "compacta";
   concurso: ConcursoCover;
 }) {
   const hero = variant === "hero";
   // Capa grande o bastante pro brasão forte do card competir com o título
-  const suave = hero || variant === "pacote";
+  const suave = hero || variant === "compacta";
   const tint = bannerBackground[produto.id] ?? bannerBackground["guia-prf"];
   const kicker = coverKicker[produto.id] ?? concurso.sigla;
   const tag = coverTag[produto.id] ?? "COMPLETO";
@@ -300,7 +303,7 @@ function CoverBanner({
             "mt-2 font-cover uppercase leading-[0.86] tracking-[0.01em] bg-gradient-to-b from-[#FFE08A] via-[#F0A52E] to-[#BF6914] bg-clip-text text-transparent [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.55))]",
             hero
               ? "text-6xl sm:text-7xl"
-              : variant === "pacote"
+              : variant === "compacta"
                 ? "text-5xl"
                 : "text-[1.7rem] sm:text-3xl"
           )}
@@ -339,12 +342,21 @@ const materiais: Record<string, { rotulo: string; icone: LucideIcon }> = {
   resumo: { rotulo: "Resumo Completo", icone: FileText },
   flashcards: { rotulo: "Flashcards e Questões", icone: Layers },
 };
-const ordemMateriais = ["guia", "cronograma", "resumo", "flashcards"];
+// Cronograma por último nos dois cards: é a diferença entre os produtos
+const ordemMateriais = ["guia", "resumo", "flashcards", "cronograma"];
 
-// Card-herói do Projeto: capa à esquerda; à direita o que vem (blocos com
-// ícone), selos de acesso e preço. Material com `badge` ("Em breve") entra
-// apagado, no fim, com aviso de que é liberado no lançamento.
-function ProjetoHero({
+// Blocos com ícone dos dois cards, na ordem de `ordemMateriais`
+function itensDe(inclusos: Produto[]) {
+  return inclusos
+    .map((p) => ({ chave: p.id.split("-")[0], titulo: p.titulo, badge: p.badge }))
+    .sort((a, b) => ordemMateriais.indexOf(a.chave) - ordemMateriais.indexOf(b.chave));
+}
+
+// Card-herói dos Materiais, a oferta principal da página: capa à esquerda; à
+// direita o que vem (blocos com ícone), acesso e preço. O Cronograma entra
+// tracejado, com o prazo do teste. Preço e link vêm do próprio produto, não da
+// escada (a escada é só do Projeto).
+function MateriaisHero({
   produto,
   concurso,
   inclusos,
@@ -353,23 +365,8 @@ function ProjetoHero({
   concurso: ConcursoCover;
   inclusos: Produto[];
 }) {
-  const economia =
-    faixaAtual.precoDe !== undefined ? faixaAtual.precoDe - faixaAtual.preco : null;
-
-  const itens = inclusos
-    .map((p) => ({ chave: p.id.split("-")[0], titulo: p.titulo, badge: p.badge }))
-    .sort(
-      (a, b) =>
-        Number(!!a.badge) - Number(!!b.badge) ||
-        ordemMateriais.indexOf(a.chave) - ordemMateriais.indexOf(b.chave)
-    );
-  const pendentes = itens
-    .filter((i) => i.badge)
-    .map((i) => materiais[i.chave]?.rotulo ?? i.titulo);
-  const nomesPendentes =
-    pendentes.length > 1
-      ? `${pendentes.slice(0, -1).join(", ")} e ${pendentes.at(-1)}`
-      : pendentes[0];
+  const dias = produto.diasTesteCronograma;
+  const itens = itensDe(inclusos).filter((i) => i.chave !== "cronograma");
 
   return (
     <article className="relative overflow-hidden rounded-2xl bg-[var(--bg-elevated)] ring-2 ring-[var(--accent)] shadow-xl shadow-black/20">
@@ -382,7 +379,7 @@ function ProjetoHero({
         {/* Conteúdo */}
         <div className="flex flex-col p-6 sm:p-10">
           <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-[var(--neutral)]">
-            O que vem no Projeto
+            O que vem nos Materiais
           </span>
 
           <ul className="mt-4 grid grid-cols-2 gap-3">
@@ -393,17 +390,12 @@ function ProjetoHero({
                 <li
                   key={chave}
                   className={cn(
-                    "relative flex flex-col gap-3 rounded-xl p-4",
+                    "flex flex-col gap-3 rounded-xl p-4",
                     badge
                       ? "border border-dashed border-[var(--line-strong)]"
                       : "bg-[var(--bg)] ring-1 ring-[var(--line)]"
                   )}
                 >
-                  {badge && (
-                    <span className="absolute right-3 top-3 rounded-full bg-[var(--line)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[var(--neutral)]">
-                      {badge}
-                    </span>
-                  )}
                   <Icone
                     className={cn(
                       "h-6 w-6",
@@ -419,18 +411,28 @@ function ProjetoHero({
                   >
                     {m?.rotulo ?? titulo}
                   </span>
+                  {badge && (
+                    <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--neutral)]">
+                      {badge}
+                    </span>
+                  )}
                 </li>
               );
             })}
-            <li className="col-span-2 flex items-center gap-3 rounded-xl bg-[var(--accent)]/12 p-4 ring-1 ring-[var(--accent)]/35">
-              <LayoutDashboard
-                className="h-6 w-6 shrink-0 text-[var(--accent-soft)]"
-                strokeWidth={1.75}
-              />
-              <span className="font-display text-base tracking-tight text-[var(--ink)] sm:text-lg">
-                Tudo integrado na Plataforma Cerrado
-              </span>
-            </li>
+            {dias !== undefined && (
+              <li className="flex flex-col gap-3 rounded-xl border border-dashed border-[var(--line-strong)] p-4">
+                <CalendarDays
+                  className="h-6 w-6 text-[var(--neutral-soft)]"
+                  strokeWidth={1.75}
+                />
+                <span className="font-display text-base leading-tight tracking-tight text-[var(--neutral)] sm:text-lg">
+                  Cronograma
+                </span>
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-soft)]">
+                  {dias} dias de teste
+                </span>
+              </li>
+            )}
           </ul>
 
           <div className="mt-5 flex flex-wrap gap-2">
@@ -441,52 +443,38 @@ function ProjetoHero({
               </span>
             )}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)] px-3 py-1.5 text-sm text-[var(--ink-soft)] ring-1 ring-[var(--line-strong)]">
-              <RefreshCw className="h-3.5 w-3.5 text-[var(--accent-soft)]" strokeWidth={2} />
-              Atualizações inclusas
+              <LayoutDashboard className="h-3.5 w-3.5 text-[var(--accent-soft)]" strokeWidth={2} />
+              Na Plataforma Cerrado
             </span>
           </div>
 
-          {nomesPendentes && (
-            <p className="mt-4 flex items-start gap-2 text-sm leading-snug text-[var(--neutral)]">
-              <Hourglass
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-soft)]"
-                strokeWidth={1.75}
-              />
-              <span>
-                {nomesPendentes} {pendentes.length > 1 ? "entram" : "entra"} no seu acesso
-                assim que {pendentes.length > 1 ? "forem lançados" : "for lançado"}.
-              </span>
-            </p>
-          )}
-
-          {/* Preço e link saem da faixa vigente em @/data/precos.ts */}
           <div className="mt-8 flex flex-col gap-5 border-t border-[var(--line)] pt-6 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              {!vendasPausadas && economia !== null && (
-                <span className="mb-2 inline-flex items-center rounded-full bg-[var(--accent)]/12 px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-soft)]">
-                  Economize R$ {economia}
-                </span>
-              )}
-              <p className="font-display text-4xl leading-[1.05] tracking-tight text-[var(--accent)] lg:text-5xl">
-                {faixaAtual.parcelas}x{" "}
-                <Preco
-                  texto={`R$ ${faixaAtual.parcela}`}
-                  placeholder="R$ 00,00"
-                  className="whitespace-nowrap"
-                />
-              </p>
-              <p className="mt-2 flex flex-wrap items-baseline gap-x-2.5 text-base text-[var(--ink-soft)]">
-                <span>
-                  ou <Preco texto={`R$ ${faixaAtual.preco}`} placeholder="R$ 000" /> à
-                  vista
-                </span>
-                {!vendasPausadas && faixaAtual.precoDe !== undefined && (
-                  <span className="text-[var(--neutral)] line-through">
-                    R$ {faixaAtual.precoDe}
-                  </span>
+            {typeof produto.preco === "number" && (
+              <div>
+                {produto.parcelas && produto.parcela ? (
+                  <>
+                    <p className="font-display text-4xl leading-[1.05] tracking-tight text-[var(--accent)] lg:text-5xl">
+                      {produto.parcelas}x{" "}
+                      <Preco
+                        texto={`R$ ${produto.parcela}`}
+                        placeholder="R$ 00,00"
+                        className="whitespace-nowrap"
+                      />
+                    </p>
+                    <p className="mt-2 text-base text-[var(--ink-soft)]">
+                      ou <Preco texto={`R$ ${produto.preco}`} placeholder="R$ 000" /> à
+                      vista
+                    </p>
+                  </>
+                ) : (
+                  <Preco
+                    texto={`R$ ${produto.preco}`}
+                    placeholder="R$ 000"
+                    className="font-display text-4xl leading-none tracking-tight text-[var(--accent)] lg:text-5xl"
+                  />
                 )}
-              </p>
-            </div>
+              </div>
+            )}
 
             {vendasPausadas ? (
               <span className="inline-flex cursor-not-allowed items-center justify-center rounded-md border border-[var(--line-strong)] bg-[var(--bg)] px-7 py-3.5 text-sm font-medium text-[var(--neutral)] sm:text-base">
@@ -494,7 +482,7 @@ function ProjetoHero({
               </span>
             ) : (
               <Link
-                href={checkoutDaFaixa(faixaAtual, produto.id, produto.ctaHref)}
+                href={produto.ctaHref}
                 className="group/btn inline-flex items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-7 py-3.5 text-base font-medium text-[var(--paper)] shadow-lg shadow-[var(--accent)]/20 transition-colors hover:bg-[var(--accent-deep)]"
                 aria-label={`${produto.ctaLabel} — ${produto.titulo}`}
               >
@@ -512,12 +500,12 @@ function ProjetoHero({
   );
 }
 
-// Card dos Materiais: a segunda opção, de propósito mais baixa que o Projeto
-// (sem anel de acento, preço menor, botão escuro). Mostra os mesmos blocos do
-// Projeto, com o Cronograma tracejado e o prazo do teste — a diferença entre
-// os dois produtos fica visível sem texto. Preço e link vêm do próprio produto,
-// não da escada (a escada é só do Projeto).
-function MateriaisCard({
+// Card do Projeto: a segunda opção, de propósito mais baixa que os Materiais
+// (sem anel de acento, preço menor, botão claro). Mesmos blocos, com o
+// Cronograma por último e o prazo cheio no lugar do teste — a diferença entre
+// os dois produtos fica visível sem texto. Material com `badge` ("Em breve")
+// entra apagado, com aviso de que é liberado no lançamento.
+function ProjetoCard({
   produto,
   concurso,
   inclusos,
@@ -526,18 +514,24 @@ function MateriaisCard({
   concurso: ConcursoCover;
   inclusos: Produto[];
 }) {
-  const dias = produto.diasTesteCronograma;
-  const itens = inclusos
-    .map((p) => ({ chave: p.id.split("-")[0], titulo: p.titulo, badge: p.badge }))
-    .filter((i) => i.chave !== "cronograma")
-    .sort((a, b) => ordemMateriais.indexOf(a.chave) - ordemMateriais.indexOf(b.chave));
+  const economia =
+    faixaAtual.precoDe !== undefined ? faixaAtual.precoDe - faixaAtual.preco : null;
+
+  const itens = itensDe(inclusos);
+  const pendentes = itens
+    .filter((i) => i.badge)
+    .map((i) => materiais[i.chave]?.rotulo ?? i.titulo);
+  const nomesPendentes =
+    pendentes.length > 1
+      ? `${pendentes.slice(0, -1).join(", ")} e ${pendentes.at(-1)}`
+      : pendentes[0];
 
   return (
     <article className="relative overflow-hidden rounded-2xl bg-[var(--bg-elevated)] ring-1 ring-[var(--line-strong)]">
       <div className="grid lg:grid-cols-[minmax(0,340px)_1fr]">
         {/* Painel-capa */}
         <div className="relative min-h-[200px] overflow-hidden lg:min-h-full">
-          <CoverBanner produto={produto} variant="pacote" concurso={concurso} />
+          <CoverBanner produto={produto} variant="compacta" concurso={concurso} />
         </div>
 
         {/* Conteúdo */}
@@ -546,6 +540,7 @@ function MateriaisCard({
             {itens.map(({ chave, titulo, badge }) => {
               const m = materiais[chave];
               const Icone = m?.icone ?? FileText;
+              const nota = badge ?? (chave === "cronograma" ? produto.acesso : undefined);
               return (
                 <li
                   key={chave}
@@ -571,28 +566,21 @@ function MateriaisCard({
                   >
                     {m?.rotulo ?? titulo}
                   </span>
-                  {badge && (
-                    <span className="text-[10px] font-medium uppercase tracking-wider text-[var(--neutral)]">
-                      {badge}
+                  {nota && (
+                    <span
+                      className={cn(
+                        "text-[10px] uppercase tracking-wider",
+                        badge
+                          ? "font-medium text-[var(--neutral)]"
+                          : "font-semibold text-[var(--accent-soft)]"
+                      )}
+                    >
+                      {nota}
                     </span>
                   )}
                 </li>
               );
             })}
-            {dias !== undefined && (
-              <li className="flex flex-col gap-2.5 rounded-lg border border-dashed border-[var(--line-strong)] p-3.5">
-                <CalendarDays
-                  className="h-5 w-5 text-[var(--neutral-soft)]"
-                  strokeWidth={1.75}
-                />
-                <span className="font-display text-[15px] leading-tight tracking-tight text-[var(--neutral)]">
-                  Cronograma
-                </span>
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--accent-soft)]">
-                  {dias} dias de teste
-                </span>
-              </li>
-            )}
           </ul>
 
           <div className="mt-4 flex flex-wrap gap-2">
@@ -603,38 +591,56 @@ function MateriaisCard({
               </span>
             )}
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)] px-3 py-1.5 text-sm text-[var(--ink-soft)] ring-1 ring-[var(--line-strong)]">
+              <RefreshCw className="h-3.5 w-3.5 text-[var(--accent-soft)]" strokeWidth={2} />
+              Atualizações inclusas
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)] px-3 py-1.5 text-sm text-[var(--ink-soft)] ring-1 ring-[var(--line-strong)]">
               <LayoutDashboard className="h-3.5 w-3.5 text-[var(--accent-soft)]" strokeWidth={2} />
               Na Plataforma Cerrado
             </span>
           </div>
 
+          {nomesPendentes && (
+            <p className="mt-4 flex items-start gap-2 text-sm leading-snug text-[var(--neutral)]">
+              <Hourglass
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-soft)]"
+                strokeWidth={1.75}
+              />
+              <span>
+                {nomesPendentes} {pendentes.length > 1 ? "entram" : "entra"} no seu acesso
+                assim que {pendentes.length > 1 ? "forem lançados" : "for lançado"}.
+              </span>
+            </p>
+          )}
+
+          {/* Preço e link saem da faixa vigente em @/data/precos.ts */}
           <div className="mt-6 flex flex-col gap-4 border-t border-[var(--line)] pt-5 sm:flex-row sm:items-end sm:justify-between">
-            {typeof produto.preco === "number" && (
-              <div>
-                {produto.parcelas && produto.parcela ? (
-                  <>
-                    <p className="font-display text-3xl leading-[1.05] tracking-tight text-[var(--ink)]">
-                      {produto.parcelas}x{" "}
-                      <Preco
-                        texto={`R$ ${produto.parcela}`}
-                        placeholder="R$ 00,00"
-                        className="whitespace-nowrap"
-                      />
-                    </p>
-                    <p className="mt-1.5 text-sm text-[var(--ink-soft)]">
-                      ou <Preco texto={`R$ ${produto.preco}`} placeholder="R$ 000" /> à
-                      vista
-                    </p>
-                  </>
-                ) : (
-                  <Preco
-                    texto={`R$ ${produto.preco}`}
-                    placeholder="R$ 000"
-                    className="font-display text-3xl leading-none tracking-tight text-[var(--ink)]"
-                  />
+            <div>
+              {!vendasPausadas && economia !== null && (
+                <span className="mb-2 inline-flex items-center rounded-full bg-[var(--accent)]/12 px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-soft)]">
+                  Economize R$ {economia}
+                </span>
+              )}
+              <p className="font-display text-3xl leading-[1.05] tracking-tight text-[var(--ink)]">
+                {faixaAtual.parcelas}x{" "}
+                <Preco
+                  texto={`R$ ${faixaAtual.parcela}`}
+                  placeholder="R$ 00,00"
+                  className="whitespace-nowrap"
+                />
+              </p>
+              <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2.5 text-sm text-[var(--ink-soft)]">
+                <span>
+                  ou <Preco texto={`R$ ${faixaAtual.preco}`} placeholder="R$ 000" /> à
+                  vista
+                </span>
+                {!vendasPausadas && faixaAtual.precoDe !== undefined && (
+                  <span className="text-[var(--neutral)] line-through">
+                    R$ {faixaAtual.precoDe}
+                  </span>
                 )}
-              </div>
-            )}
+              </p>
+            </div>
 
             {vendasPausadas ? (
               <span className="inline-flex cursor-not-allowed items-center justify-center rounded-md border border-[var(--line-strong)] bg-[var(--bg)] px-6 py-3 text-sm font-medium text-[var(--neutral)]">
@@ -642,7 +648,7 @@ function MateriaisCard({
               </span>
             ) : (
               <Link
-                href={produto.ctaHref}
+                href={checkoutDaFaixa(faixaAtual, produto.id, produto.ctaHref)}
                 className="group/btn inline-flex items-center justify-center gap-2 rounded-md bg-[var(--ink)] px-6 py-3 text-sm font-medium text-[var(--bg)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--paper)] sm:text-base"
                 aria-label={`${produto.ctaLabel} — ${produto.titulo}`}
               >
@@ -685,7 +691,7 @@ function ExAlunoLinha({ sigla }: { sigla: string }) {
   );
 }
 
-// Card avulso: compacto e secundário ao Projeto
+// Card avulso: compacto e secundário aos dois pacotes
 function ProdutoCard({
   produto,
   concurso,

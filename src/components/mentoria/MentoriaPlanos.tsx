@@ -96,7 +96,7 @@ export function MentoriaPlanos({ carreira }: { carreira: CarreiraInfo }) {
                 </span>
               </p>
               <Link
-                href={`/concursos/${carreira.id}#investimento`}
+                href={`/concursos/${carreira.id}#projeto`}
                 className="group inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-soft)] hover:text-[var(--ink)]"
               >
                 Ver o Projeto {carreira.sigla}

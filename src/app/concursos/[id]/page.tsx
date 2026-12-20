@@ -129,7 +129,7 @@ export default async function ConcursoPage({
                     )}
                   </p>
 
-                  {/* Leva direto ao card do Projeto com o preço (âncora em ProdutosGrid) */}
+                  {/* Leva direto às ofertas, que abrem nos Materiais (âncora em ProdutosGrid) */}
                   {ativo && (
                     <a
                       href="#investimento"

@@ -50,13 +50,14 @@ export interface Produto {
   bullets: string[];
   ctaLabel: string;
   ctaHref: string;
+  /** O Projeto da carreira (todos os materiais + Cronograma): segunda opção */
   destaque?: boolean;
   /** Entra na lista do Projeto, mas não é vendido avulso */
   somenteNoProjeto?: boolean;
   /**
    * Pacote dos materiais sem o Cronograma (MATERIAIS PRF/PMGO na Hotmart; no
-   * app, "COMBO"). Vira a segunda opção, abaixo do Projeto, e fica fora da
-   * lista do que vem no Projeto.
+   * app, "COMBO"). É a oferta principal, no card grande acima do Projeto, e
+   * fica fora da lista do que vem no Projeto.
    */
   pacote?: boolean;
   /** Dias de teste do Cronograma Interativo que vêm junto (MATERIAIS: 7). */
